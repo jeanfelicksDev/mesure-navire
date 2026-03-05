@@ -301,9 +301,8 @@ MANIFESTE EXPORT ONE PRESENCE 029E ETA: 13-02-2026
     # Bouton Outlook (uniquement si win32com est disponible = Windows local)
     if not OUTLOOK_AVAILABLE:
         st.warning(
-            "⚠️ **Mode Cloud détecté** — La connexion Outlook n'est pas disponible sur Streamlit Cloud.\n\n"
-            "Lancez l'application **en local** sur votre PC Windows pour utiliser la synchronisation Outlook.",
-            icon="🖥️"
+            "⚠️ **Mode Cloud détecté** — La connexion Outlook n'est pas disponible sur Streamlit Cloud. "
+            "Lancez l'application **en local** sur votre PC Windows pour utiliser la synchronisation Outlook."
         )
         st.info(
             "💡 **En local** : `py -3 -m streamlit run app.py`\n\n"
