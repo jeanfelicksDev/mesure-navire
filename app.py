@@ -1,13 +1,17 @@
 import streamlit as st
-import win32com.client
 import openpyxl
 from openpyxl.styles import PatternFill, Font, Alignment
 import pandas as pd
 from datetime import datetime, date
 import re
 import io
-import ctypes
-import subprocess
+
+# win32com est disponible uniquement sous Windows avec Outlook installé
+try:
+    import win32com.client
+    OUTLOOK_AVAILABLE = True
+except ImportError:
+    OUTLOOK_AVAILABLE = False
 
 # ─── Configuration ────────────────────────────────────────────────────────────
 SHEET_NAME = 'MESURE'
@@ -170,6 +174,8 @@ def format_date(dt):
 @st.cache_data(ttl=300, show_spinner=False)
 def fetch_outlook_emails():
     """Se connecte à Outlook et retourne les mails correspondants au pattern."""
+    if not OUTLOOK_AVAILABLE:
+        return [], "win32com non disponible (Windows uniquement)"
     try:
         outlook   = win32com.client.Dispatch("Outlook.Application")
         namespace = outlook.GetNamespace("MAPI")
@@ -292,20 +298,32 @@ MANIFESTE EXPORT ONE PRESENCE 029E ETA: 13-02-2026
 
     st.divider()
 
-    # Bouton Outlook
-    if st.button("🔍 Récupérer les mails depuis Outlook", use_container_width=True):
-        with st.spinner("Connexion à Outlook et analyse des dossiers..."):
-            emails, err = fetch_outlook_emails()
+    # Bouton Outlook (uniquement si win32com est disponible = Windows local)
+    if not OUTLOOK_AVAILABLE:
+        st.warning(
+            "⚠️ **Mode Cloud détecté** — La connexion Outlook n'est pas disponible sur Streamlit Cloud.\n\n"
+            "Lancez l'application **en local** sur votre PC Windows pour utiliser la synchronisation Outlook.",
+            icon="🖥️"
+        )
+        st.info(
+            "💡 **En local** : `py -3 -m streamlit run app.py`\n\n"
+            "Ou utilisez le script PowerShell : **`LANCER_SCRIPT.bat`**"
+        )
+    else:
+        if st.button("🔍 Récupérer les mails depuis Outlook", use_container_width=True):
+            with st.spinner("Connexion à Outlook et analyse des dossiers..."):
+                emails, err = fetch_outlook_emails()
 
-        if err:
-            st.error(f"❌ Erreur Outlook : {err}")
-            st.info("💡 Assurez-vous qu'**Outlook Desktop** est ouvert sur ce poste.")
-        elif not emails:
-            st.warning("⚠️ Aucun mail correspondant trouvé dans Outlook.")
-            st.caption("Vérifiez que les objets de mails suivent le format attendu.")
-        else:
-            st.session_state['emails'] = emails
-            st.success(f"✅ **{len(emails)} mail(s)** correspondant(s) trouvé(s) !")
+            if err:
+                st.error(f"❌ Erreur Outlook : {err}")
+                st.info("💡 Assurez-vous qu'**Outlook Desktop** est ouvert sur ce poste.")
+            elif not emails:
+                st.warning("⚠️ Aucun mail correspondant trouvé dans Outlook.")
+                st.caption("Vérifiez que les objets de mails suivent le format attendu.")
+            else:
+                st.session_state['emails'] = emails
+                st.success(f"✅ **{len(emails)} mail(s)** correspondant(s) trouvé(s) !")
+
 
 # ── Résultats Outlook ─────────────────────────────────────────────────────────
 if 'emails' in st.session_state and st.session_state['emails']:
